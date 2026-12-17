@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Light Hotel - Reservations</title>
+<style>
+/* ===== 1. VARIABLES (colors and fonts) ===== */
+:root{--navy:#10303a;--sea:#e4eeee;--brass:#a97c2c;--ink:#1c2b30;--white:#fff;--red:#a3362b;--green:#2d6a4f;
+--serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+
+/* ===== 2. BASE STYLES ===== */
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--sea);line-height:1.55}
+h1,h2,h3{font-family:var(--serif);color:var(--navy);margin:0 0 .5rem}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+
+/* ===== 3. NAVIGATION BAR ===== */
+header{background:var(--navy);color:var(--white);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:.8rem 1.5rem;gap:.5rem}
+.brand{font-family:var(--serif);font-size:1.4rem}
+nav{display:flex;flex-wrap:wrap;gap:.25rem}
+nav a{color:var(--white);text-decoration:none;padding:.4rem .8rem;border-radius:4px;cursor:pointer}
+nav a:hover,nav a.active{background:rgba(255,255,255,.15)}
+.hidden{display:none!important}
+
+/* ===== 4. PAGE SECTIONS ===== */
+.page{display:none;max-width:980px;margin:0 auto;padding:2rem 1.25rem}
+.page.visible{display:block}
+.hero{background:var(--navy);color:var(--white);padding:3.5rem 1.5rem;border-radius:8px;margin-bottom:1.5rem}
+.hero h1{color:var(--white);font-size:clamp(2rem,5vw,3.2rem)}
+.hero p{max-width:55ch}
+
+/* ===== 5. FORMS ===== */
+.card{background:var(--white);border-radius:8px;padding:1.5rem;border:1px solid #c9d8d8}
+.form{max-width:440px;margin:0 auto}
+.wide{max-width:560px}
+label{display:block;font-weight:600;margin:.8rem 0 .25rem}
+input,select{width:100%;padding:.6rem;border:1px solid #9bb0b0;border-radius:4px;background:var(--white)}
+.btn{background:var(--brass);color:var(--white);border:0;padding:.65rem 1.2rem;border-radius:4px;cursor:pointer;margin-top:1rem;font-weight:600}
+.btn:hover{background:#8a6420}
+.btn.danger{background:var(--red);margin-top:0}
+.btn.outline{background:transparent;color:var(--navy);border:2px solid var(--navy)}
+.msg{margin-top:.8rem;font-weight:600}
+.msg.error{color:var(--red)}
+.msg.ok{color:var(--green)}
+.switch{margin-top:1rem}
+.switch a{color:var(--brass);cursor:pointer;font-weight:600}
+
+/* ===== 6. ROOM CARDS ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.room h3{display:flex;justify-content:space-between;gap:.5rem}
+.price{color:var(--brass);font-family:var(--serif)}
+.room ul{padding-left:1.1rem;margin:.5rem 0}
+.room .stripe{height:8px;border-radius:4px;margin-bottom:.8rem}
+
+/* ===== 7. RESERVATION SUMMARY AND LIST ===== */
+.summary{background:var(--sea);padding:.8rem;border-radius:4px;margin-top:1rem}
+.res{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}
+.res p{margin:.15rem 0}
+.empty{text-align:center;padding:2rem}
+footer{text-align:center;padding:1.5rem;color:#4a6168;font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== NAVIGATION ===== -->
+<header>
+  <div class="brand">Harbor Light Hotel</div>
+  <nav id="mainNav">
+    <a data-page="home" data-auth="in" onclick="showSection('home')">Home</a>
+    <a data-page="rooms" data-auth="in" onclick="showSection('rooms')">Rooms</a>
+    <a data-page="reserve" data-auth="in" onclick="showSection('reserve')">Reserve</a>
+    <a data-page="myres" data-auth="in" onclick="showSection('myres')">My Reservations</a>
+    <a data-page="login" data-auth="out" onclick="showSection('login')">Log in</a>
+    <a data-page="register" data-auth="out" onclick="showSection('register')">Register</a>
+    <a data-auth="in" onclick="logout()">Log out</a>
+  </nav>
+</header>
+
+<main>
+<!-- ===== SECTION: REGISTER ===== -->
+<section id="register" class="page">
+  <div class="card form">
+    <h2>Create an account</h2>
+    <form id="registerForm">
+      <label for="regName">Full name</label>
+      <input id="regName" type="text" autocomplete="name">
+      <label for="regEmail">Email</label>
+      <input id="regEmail" type="email" autocomplete="email">
+      <label for="regPass">Password (at least 6 characters)</label>
+      <input id="regPass" type="password" autocomplete="new-password">
+      <label for="regPass2">Confirm password</label>
+      <input id="regPass2" type="password" autocomplete="new-password">
+      <button class="btn" type="submit">Create account</button>
+      <div id="registerMsg" class="msg" role="alert"></div>
+    </form>
+    <p class="switch">Already registered? <a onclick="showSection('login')">Log in</a></p>
+  </div>
+</section>
+
+<!-- ===== SECTION: LOGIN ===== -->
+<section id="login" class="page">
+  <div class="card form">
+    <h2>Log in</h2>
+    <form id="loginForm">
+      <label for="logEmail">Email</label>
+      <input id="logEmail" type="email" autocomplete="email">
+      <label for="logPass">Password</label>
+      <input id="logPass" type="password" autocomplete="current-password">
+      <button class="btn" type="submit">Log in</button>
+      <div id="loginMsg" class="msg" role="alert"></div>
+    </form>
+    <p class="switch">New guest? <a onclick="showSection('register')">Create an account</a></p>
+  </div>
+</section>
+
+<!-- ===== SECTION: HOME ===== -->
+<section id="home" class="page">
+  <div class="hero">
+    <h1 id="welcomeTitle">Welcome</h1>
+    <p>Twelve rooms above the old harbor, a breakfast room that faces the water, and a front desk that stays open all night. Pick a room and a date to get started.</p>
+    <button class="btn" onclick="showSection('rooms')">See rooms</button>
+    <button class="btn outline" style="color:#fff;border-color:#fff" onclick="showSection('myres')">My reservations</button>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Check-in and check-out</h3><p>Check in from 3 pm. Check out by 11 am.</p></div>
+    <div class="card"><h3>Breakfast</h3><p>Served from 7 to 10 am and included in every room rate.</p></div>
+    <div class="card"><h3>Free cancellation</h3><p>Cancel any reservation from the My Reservations page.</p></div>
+  </div>
+</section>
+
+<!-- ===== SECTION: ROOMS ===== -->
+<section id="rooms" class="page">
+  <h2>Our rooms</h2>
+  <div id="roomList" class="grid"></div>
+</section>
+
+<!-- ===== SECTION: RESERVATION ===== -->
+<section id="reserve" class="page">
+  <div class="card form wide">
+    <h2>Reserve a room</h2>
+    <form id="reserveForm">
+      <label for="resRoom">Room</label>
+      <select id="resRoom"></select>
+      <label for="resIn">Check-in date</label>
+      <input id="resIn" type="date">
+      <label for="resOut">Check-out date</label>
+      <input id="resOut" type="date">
+      <label for="resGuests">Number of guests</label>
+      <input id="resGuests" type="number" min="1" value="1">
+      <div id="resSummary" class="summary">Choose your dates to see the total price.</div>
+      <button class="btn" type="submit">Confirm reservation</button>
+      <div id="reserveMsg" class="msg" role="alert"></div>
+    </form>
+  </div>
+</section>
+
+<!-- ===== SECTION: MY RESERVATIONS ===== -->
+<section id="myres" class="page">
+  <h2>My reservations</h2>
+  <div id="resList"></div>
+</section>
+</main>
+
+<footer>Harbor Light Hotel - a classroom demo project. No real bookings are made.</footer>
+
+<script>
+/* ===== 1. DATA: ROOMS LIST (array of objects) ===== */
+var rooms = [
+  {id:1, name:"Harbor Single",   price:85,  capacity:1, color:"#7fb0b5", features:["1 single bed","Desk","Harbor-side window"]},
+  {id:2, name:"Standard Double", price:120, capacity:2, color:"#a97c2c", features:["1 double bed","Private bathroom","Free Wi-Fi"]},
+  {id:3, name:"Twin Room",       price:130, capacity:2, color:"#5b7f95", features:["2 single beds","Work desk","City view"]},
+  {id:4, name:"Deluxe Sea View", price:175, capacity:3, color:"#10303a", features:["King bed + sofa bed","Balcony","Sea view"]},
+  {id:5, name:"Family Suite",    price:230, capacity:4, color:"#8a6a4a", features:["2 bedrooms","Small kitchen","Living area"]},
+  {id:6, name:"Lighthouse Suite",price:320, capacity:2, color:"#b9433a", features:["Top floor","Panoramic windows","Soaking tub"]}
+];
+
+/* ===== 2. LOCALSTORAGE HELPERS ===== */
+// Read a list from localStorage (returns [] if nothing saved yet)
+function loadList(key){
+  try { return JSON.parse(localStorage.getItem(key)) || []; }
+  catch(e){ return []; }
+}
+// Save a list to localStorage as text
+function saveList(key, list){
+  localStorage.setItem(key, JSON.stringify(list));
+}
+function getCurrentUser(){
+  return localStorage.getItem("hotelCurrentUser"); // an email, or null
+}
+function getUserByEmail(email){
+  return loadList("hotelUsers").find(function(u){ return u.email === email; });
+}
+
+/* ===== 3. NAVIGATION: SHOW / HIDE SECTIONS ===== */
+function showSection(id){
+  var loggedIn = getCurrentUser() !== null;
+  var needsLogin = ["home","rooms","reserve","myres"];
+  // Guests who are not logged in cannot open private pages
+  if(needsLogin.indexOf(id) !== -1 && !loggedIn){ id = "login"; }
+  if((id === "login" || id === "register") && loggedIn){ id = "home"; }
+
+  document.querySelectorAll(".page").forEach(function(p){ p.classList.remove("visible"); });
+  document.getElementById(id).classList.add("visible");
+
+  // Update the menu: show links that match the login state, highlight the current one
+  document.querySelectorAll("#mainNav a").forEach(function(a){
+    var auth = a.getAttribute("data-auth");
+    a.classList.toggle("hidden", (auth === "in") !== loggedIn);
+    a.classList.toggle("active", a.getAttribute("data-page") === id);
+  });
+
+  // Refresh the content of the page we are opening
+  if(id === "home"){ renderHome(); }
+  if(id === "rooms"){ renderRooms(); }
+  if(id === "reserve"){ prepareReserveForm(); }
+  if(id === "myres"){ renderReservations(); }
+  window.scrollTo(0,0);
+}
+
+/* ===== 4. REGISTRATION ===== */
+document.getElementById("registerForm").addEventListener("submit", function(e){
+  e.preventDefault(); // stop the browser from reloading the page
+  var name = document.getElementById("regName").value.trim();
+  var email = document.getElementById("regEmail").value.trim().toLowerCase();
+  var pass = document.getElementById("regPass").value;
+  var pass2 = document.getElementById("regPass2").value;
+
+  if(name === "" || email === "" || pass === ""){ return setMsg("registerMsg","Fill in every field.","error"); }
+  if(email.indexOf("@") < 1){ return setMsg("registerMsg","Enter a valid email address.","error"); }
+  if(pass.length < 6){ return setMsg("registerMsg","Use a password with at least 6 characters.","error"); }
+  if(pass !== pass2){ return setMsg("registerMsg","The two passwords do not match.","error"); }
+  if(getUserByEmail(email)){ return setMsg("registerMsg","This email is already registered. Log in instead.","error"); }
+
+  var users = loadList("hotelUsers");
+  users.push({name:name, email:email, password:pass});
+  saveList("hotelUsers", users);
+  this.reset();
+  setMsg("registerMsg","","ok");
+  setMsg("loginMsg","Account created. Log in to continue.","ok");
+  showSection("login");
+});
+
+/* ===== 5. LOGIN AND LOGOUT ===== */
+document.getElementById("loginForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var email = document.getElementById("logEmail").value.trim().toLowerCase();
+  var pass = document.getElementById("logPass").value;
+  var user = getUserByEmail(email);
+
+  if(!user || user.password !== pass){ return setMsg("loginMsg","Email or password is incorrect.","error"); }
+  localStorage.setItem("hotelCurrentUser", user.email);
+  this.reset();
+  setMsg("loginMsg","","ok");
+  showSection("home");
+});
+
+function logout(){
+  localStorage.removeItem("hotelCurrentUser");
+  showSection("login");
+}
+
+/* ===== 6. HOME PAGE ===== */
+function renderHome(){
+  var user = getUserByEmail(getCurrentUser());
+  document.getElementById("welcomeTitle").textContent = "Welcome, " + (user ? user.name : "guest");
+}
+
+/* ===== 7. ROOMS PAGE ===== */
+function renderRooms(){
+  var html = "";
+  rooms.forEach(function(r){
+    html += '<article class="card room"><div class="stripe" style="background:' + r.color + '"></div>' +
+      '<h3>' + r.name + '<span class="price">$' + r.price + '</span></h3>' +
+      '<p>Sleeps up to ' + r.capacity + ' guest' + (r.capacity > 1 ? "s" : "") + '. Price per night.</p><ul>' +
+      r.features.map(function(f){ return "<li>" + f + "</li>"; }).join("") +
+      '</ul><button class="btn" onclick="reserveRoom(' + r.id + ')">Reserve this room</button></article>';
+  });
+  document.getElementById("roomList").innerHTML = html;
+}
+// Open the reservation form with a room already selected
+function reserveRoom(id){
+  showSection("reserve");
+  document.getElementById("resRoom").value = id;
+  updateSummary();
+}
+
+/* ===== 8. RESERVATION FORM ===== */
+function prepareReserveForm(){
+  var select = document.getElementById("resRoom");
+  var keep = select.value; // remember the current choice
+  select.innerHTML = rooms.map(function(r){
+    return '<option value="' + r.id + '">' + r.name + ' - $' + r.price + '/night (max ' + r.capacity + ')</option>';
+  }).join("");
+  if(keep){ select.value = keep; }
+  var today = todayString();
+  document.getElementById("resIn").min = today;
+  document.getElementById("resOut").min = today;
+  setMsg("reserveMsg","","ok");
+  updateSummary();
+}
+function todayString(){
+  var d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); // use local date, not UTC
+  return d.toISOString().slice(0,10);
+}
+// Number of nights between two date strings (YYYY-MM-DD)
+function countNights(checkIn, checkOut){
+  var ms = new Date(checkOut) - new Date(checkIn);
+  return Math.round(ms / 86400000); // 86,400,000 ms in one day
+}
+function findRoom(id){
+  return rooms.find(function(r){ return r.id === Number(id); });
+}
+function updateSummary(){
+  var room = findRoom(document.getElementById("resRoom").value);
+  var cin = document.getElementById("resIn").value;
+  var cout = document.getElementById("resOut").value;
+  var box = document.getElementById("resSummary");
+  if(!room || !cin || !cout || countNights(cin,cout) < 1){
+    box.textContent = "Choose your dates to see the total price.";
+    return;
+  }
+  var n = countNights(cin,cout);
+  box.textContent = n + " night" + (n > 1 ? "s" : "") + " x $" + room.price + " = $" + (n * room.price) + " total";
+}
+["resRoom","resIn","resOut"].forEach(function(id){
+  document.getElementById(id).addEventListener("change", updateSummary);
+});
+
+document.getElementById("reserveForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var room = findRoom(document.getElementById("resRoom").value);
+  var cin = document.getElementById("resIn").value;
+  var cout = document.getElementById("resOut").value;
+  var guests = Number(document.getElementById("resGuests").value);
+
+  if(!cin || !cout){ return setMsg("reserveMsg","Choose both a check-in and a check-out date.","error"); }
+  if(cin < todayString()){ return setMsg("reserveMsg","Check-in cannot be in the past.","error"); }
+  if(countNights(cin,cout) < 1){ return setMsg("reserveMsg","Check-out must be after check-in.","error"); }
+  if(guests < 1 || guests > room.capacity){ return setMsg("reserveMsg", room.name + " sleeps " + room.capacity + " guest(s) at most.","error"); }
+
+  // Block double-booking: same room, overlapping dates
+  var all = loadList("hotelReservations");
+  var clash = all.some(function(r){
+    return r.roomId === room.id && cin < r.checkOut && cout > r.checkIn;
+  });
+  if(clash){ return setMsg("reserveMsg","This room is already booked for those dates. Try other dates or another room.","error"); }
+
+  var nights = countNights(cin,cout);
+  all.push({
+    id: Date.now(), user: getCurrentUser(), roomId: room.id, roomName: room.name,
+    checkIn: cin, checkOut: cout, guests: guests, nights: nights, total: nights * room.price
+  });
+  saveList("hotelReservations", all);
+  this.reset();
+  showSection("myres");
+});
+
+/* ===== 9. MY RESERVATIONS ===== */
+function renderReservations(){
+  var mine = loadList("hotelReservations").filter(function(r){ return r.user === getCurrentUser(); });
+  var box = document.getElementById("resList");
+  if(mine.length === 0){
+    box.innerHTML = '<div class="card empty"><p>You have no reservations yet.</p><button class="btn" onclick="showSection(\'rooms\')">Find a room</button></div>';
+    return;
+  }
+  box.innerHTML = mine.map(function(r){
+    return '<div class="card res"><div><h3>' + r.roomName + '</h3>' +
+      '<p>' + r.checkIn + ' to ' + r.checkOut + ' (' + r.nights + ' night' + (r.nights > 1 ? "s" : "") + ')</p>' +
+      '<p>' + r.guests + ' guest' + (r.guests > 1 ? "s" : "") + ' - Total <strong>$' + r.total + '</strong></p></div>' +
+      '<button class="btn danger" onclick="cancelReservation(' + r.id + ')">Cancel</button></div>';
+  }).join("");
+}
+function cancelReservation(id){
+  if(!confirm("Cancel this reservation?")){ return; }
+  var left = loadList("hotelReservations").filter(function(r){ return r.id !== id; });
+  saveList("hotelReservations", left);
+  renderReservations();
+}
+
+/* ===== 10. SMALL HELPER: SHOW A MESSAGE ===== */
+function setMsg(id, text, type){
+  var el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "msg " + type;
+}
+
+/* ===== 11. START THE APP ===== */
+showSection(getCurrentUser() ? "home" : "login");
+</script>
+</body>
+</html>
